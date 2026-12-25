@@ -5,10 +5,7 @@ import torch
 import torch.nn as nn
 from torch.nn import functional as F
 
-
-# -----------------------------
-# 1. Basic settings
-# -----------------------------
+#Basic Settings
 
 device = "cuda" if torch.cuda.is_available() else (
     "mps" if torch.backends.mps.is_available() else "cpu"
@@ -16,7 +13,7 @@ device = "cuda" if torch.cuda.is_available() else (
 
 batch_size = 32
 context_length = 128
-training_steps = 5000
+training_steps = 1000
 learning_rate = 3e-4
 evaluation_steps = 10
 
@@ -27,10 +24,7 @@ dropout_rate = 0.1
 
 print("Using device:", device)
 
-
-# -----------------------------
-# 2. Read and encode the text
-# -----------------------------
+#Encode text
 
 with open("wizard_of_oz.txt", "r", encoding="utf-8") as file:
     text = file.read()
@@ -63,27 +57,16 @@ print(f"Vocabulary size: {vocabulary_size}")
 
 def get_batch(data):
     """Get random input sequences and the next-character targets."""
-    starting_points = torch.randint(
-        len(data) - context_length - 1,
-        (batch_size,),
-    )
+    starting_points = torch.randint(len(data) - context_length - 1, (batch_size,),)
 
-    inputs = torch.stack([
-        data[start:start + context_length]
-        for start in starting_points
-    ])
+    inputs = torch.stack([data[start:start + context_length] for start in starting_points])
 
-    targets = torch.stack([
-        data[start + 1:start + context_length + 1]
-        for start in starting_points
-    ])
+    targets = torch.stack([data[start + 1:start + context_length + 1] for start in starting_points])
 
     return inputs.to(device), targets.to(device)
 
 
-# -----------------------------
-# 3. Transformer building blocks
-# -----------------------------
+#Transformer Blocks
 
 class SelfAttention(nn.Module):
     """Several attention heads that can only look at earlier characters."""
@@ -97,7 +80,6 @@ class SelfAttention(nn.Module):
         self.head_size = model_width // number_of_heads
         self.number_of_heads = number_of_heads
 
-        # One layer creates queries, keys, and values all at once.
         self.make_qkv = nn.Linear(model_width, 3 * model_width, bias=False)
         self.output = nn.Linear(model_width, model_width, bias=False)
         self.dropout = nn.Dropout(dropout_rate)
@@ -107,8 +89,7 @@ class SelfAttention(nn.Module):
 
         query, key, value = self.make_qkv(x).chunk(3, dim=-1)
 
-        # Change from (batch, sequence, width) to
-        # (batch, heads, sequence, head_size).
+        #Change from (batch, sequence, width) to (batch, heads, sequence, head_size).
         query = query.view(batch_size_here, sequence_length, self.number_of_heads, self.head_size)
         key = key.view(batch_size_here, sequence_length, self.number_of_heads, self.head_size)
         value = value.view(batch_size_here, sequence_length, self.number_of_heads, self.head_size)
@@ -117,13 +98,11 @@ class SelfAttention(nn.Module):
         key = key.transpose(1, 2)
         value = value.transpose(1, 2)
 
-        # is_causal=True prevents a position from looking into the future.
-        # Dropout must be zero during evaluation, especially on Apple MPS.
         attended = F.scaled_dot_product_attention(
             query,
             key,
             value,
-            is_causal=True,
+            is_causal=True, #Prevents a position from looking into the future.
             dropout_p=dropout_rate if self.training else 0.0,
         )
 
@@ -152,15 +131,12 @@ class TransformerBlock(nn.Module):
         )
 
     def forward(self, x):
-        # Residual connections let information skip around each sub-layer.
         x = x + self.attention(self.first_norm(x))
         x = x + self.feed_forward(self.second_norm(x))
         return x
 
 
-# -----------------------------
-# 4. The language model
-# -----------------------------
+#Language Model
 
 class LanguageModel(nn.Module):
     def __init__(self):
@@ -169,14 +145,12 @@ class LanguageModel(nn.Module):
         self.token_embedding = nn.Embedding(vocabulary_size, model_width)
         self.position_embedding = nn.Embedding(context_length, model_width)
 
-        self.blocks = nn.Sequential(
-            *[TransformerBlock() for _ in range(number_of_layers)]
-        )
+        self.blocks = nn.Sequential(*[TransformerBlock() for _ in range(number_of_layers)])
 
         self.final_norm = nn.LayerNorm(model_width)
         self.output_layer = nn.Linear(model_width, vocabulary_size, bias=False)
 
-        # Use the same weights for reading and predicting characters.
+        #Use same weights for reading and predicting characters.
         self.output_layer.weight = self.token_embedding.weight
 
         self.apply(self.initialize_weights)
@@ -203,10 +177,7 @@ class LanguageModel(nn.Module):
 
         loss = None
         if target_ids is not None:
-            loss = F.cross_entropy(
-                logits.reshape(-1, vocabulary_size),
-                target_ids.reshape(-1),
-            )
+            loss = F.cross_entropy(logits.reshape(-1, vocabulary_size), target_ids.reshape(-1),)
 
         return logits, loss
 
@@ -235,9 +206,7 @@ class LanguageModel(nn.Module):
         return output_ids
 
 
-# -----------------------------
-# 5. Train and evaluate
-# -----------------------------
+#Train/Evaluate
 
 model = LanguageModel().to(device)
 optimizer = torch.optim.AdamW(
@@ -276,9 +245,7 @@ def learning_rate_at(step):
 
     progress = (step - warmup_steps) / max(1, training_steps - warmup_steps)
     cosine_value = 0.5 * (1 + math.cos(math.pi * progress))
-    return smallest_learning_rate + cosine_value * (
-        learning_rate - smallest_learning_rate
-    )
+    return smallest_learning_rate + cosine_value * (learning_rate - smallest_learning_rate)
 
 
 for step in range(training_steps):
@@ -286,7 +253,7 @@ for step in range(training_steps):
     for group in optimizer.param_groups:
         group["lr"] = current_learning_rate
 
-    if step % 500 == 0:
+    if step % 50 == 0:
         losses = estimate_loss()
         print(
             f"step {step:5d} | "
@@ -303,9 +270,7 @@ for step in range(training_steps):
     optimizer.step()
 
 
-# -----------------------------
-# 6. Save and generate text
-# -----------------------------
+#Save and generate
 
 with open("language_model.pkl", "wb") as file:
     pickle.dump(model, file)
