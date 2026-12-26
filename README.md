@@ -73,7 +73,22 @@ remainly to feet him appeared. The girl said to him of his pocket and
 from his bone head, until so they came to a fight. So,
 ```
 
-## Experiment
+## Experiment: Dropout and Overfitting
+
+In my results above, I noticed a gap between training and validation loss. I wanted to see how increasing the dropout rate would affect this gap.
+
+I trained models with dropout rates of **0.1** and **0.3**, keeping all other settings constant.
+
+<img width="1663" height="1003" alt="CLT-Loss-by-Dropout" src="https://github.com/user-attachments/assets/f8e2639c-8602-4cc6-a3f9-076ac7c96355" />
+
+| Dropout rate | Training loss | Validation loss | Gap |
+| --- | ---: | ---: | ---: |
+| 0.1 | 1.0021 | 1.4209 | 0.4188 |
+| 0.3 | 1.3463 | 1.5291 | 0.1828 |
+
+The higher dropout rate seemed to reduce the gap between training and validation loss, suggesting less overfitting. However, it also resulted in a higher validation loss. The model with 0.1 dropout performed better on the validation text.
+
+Note: This comparison is based on one run per dropout rate, so random variation could have affected the results. To determine consistency among difference, more runs are needed.
 
 ## Limitations
 
