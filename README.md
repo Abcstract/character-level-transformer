@@ -1,7 +1,6 @@
 # Project Overview
 
 A small decoder-only Transformer language model built from scratch in PyTorch.
-
 The model is trained on text from *The Wonderful Wizard of Oz* and generates character-by-character continuations.
 
 ## Features
@@ -38,6 +37,41 @@ python character_level_transformer.py
 ```
 
 ## Results
+
+The model was trained on *The Wonderful Wizard of Oz* for 3,000 steps using Apple MPS.
+
+### Training Settings
+
+| Setting | Value |
+| --- | --- |
+| Batch size | 32 |
+| Context length | 128 characters |
+| Training steps | 3,000 |
+| Learning rate | 0.0003 |
+| Model width | 256 |
+| Attention heads | 8 |
+| Transformer layers | 6 |
+| Dropout rate | 0.1 |
+
+### Training and Validation Loss
+
+<img width="1659" height="1003" alt="CLT-Loss-Graph" src="https://github.com/user-attachments/assets/c2134d01-1bb0-484e-bda5-660d9a211066" />
+
+There were decreases in both training and validation loss during training. The final recorded losses at step 2,900 were **1.0021** for training and **1.4209** for validation.
+
+The reason for the gap between the two losses is likely due to overfitting. This is when the model becomes increasingly good at predicting the training text, but those improvements don't carry over as much to text it hasn't trained on. However, the validation loss still continued to decrease overall, indicating that its predictions were still improving.
+
+### Generated Text
+
+After training, the model generated the following sample:
+
+```text
+Once upon a time, and Zeb proud the seat was because he
+opened in the dama-fruit against to the close and much to good around
+sis breakfast before he for a start that he people while it could
+remainly to feet him appeared. The girl said to him of his pocket and
+from his bone head, until so they came to a fight. So,
+```
 
 ## Experiment
 
