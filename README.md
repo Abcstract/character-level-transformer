@@ -18,7 +18,7 @@ First, the model converts the input text to character IDs. These IDs are then re
 
 After going through all Transformer blocks, the output layer computes logits, or scores, for every possible next character. If the model is currently training, it will compare its predictions to the correct next characters and generate the loss (error). It will use this loss to adjust the weights used throughout the model to improve pattern-recognition. If the model is generating, it converts logits into probabilities, samples a character, and appends it to the sequence. The model will repeat to further generate text.
 
-<img width="1995" height="2500" alt="CLT-Flowchart" src="https://github.com/user-attachments/assets/bd3b7085-1d30-43e0-9263-3100839b0127" />
+<img width="1573" height="1964" alt="CLT-Flowchart" src="https://github.com/user-attachments/assets/57d4a9ea-6983-4bf9-8c09-7d85d1f2fa5f" />
 
 ## Setup
 
